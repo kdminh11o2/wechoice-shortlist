@@ -26,16 +26,16 @@ a{color:inherit}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ---------- khung ---------- */
-.app{display:grid;grid-template-columns:minmax(440px,47%) 1fr}
+.app{display:grid;grid-template-columns:clamp(400px,38%,560px) 1fr}
 .left{position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;min-width:0}
 .intro{padding:26px 32px 22px}
 .brand{font-weight:800;font-size:15px;letter-spacing:-.01em}
-h1{font-weight:800;font-size:clamp(28px,3.1vw,50px);line-height:1.12;letter-spacing:-.03em;text-transform:uppercase;margin:14px 0 8px;text-wrap:balance}
+h1{font-weight:800;font-size:clamp(25px,2.4vw,37px);line-height:1.12;letter-spacing:-.03em;text-transform:uppercase;margin:14px 0 8px;text-wrap:balance}
 .intro p{color:var(--mute);max-width:46ch}
 
 /* ---------- bảng chọn ---------- */
 .board{flex:1;min-height:0;display:flex;flex-direction:column}
-.cells{flex:1;min-height:0;display:grid;grid-template:minmax(0,1.12fr) minmax(0,1fr)/repeat(6,minmax(0,1fr));gap:3px;touch-action:none;user-select:none;-webkit-user-select:none}
+.cells{flex:0 1 auto;aspect-ratio:1080/1000;min-height:0;display:grid;grid-template:minmax(0,1.12fr) minmax(0,1fr)/repeat(6,minmax(0,1fr));gap:3px;touch-action:none;user-select:none;-webkit-user-select:none}
 .slot{grid-column:span 2}
 .slot:nth-child(-n+2){grid-column:span 3}
 .slot{position:relative;overflow:hidden;background:var(--mist);display:flex;flex-direction:column}
@@ -54,7 +54,7 @@ h1{font-weight:800;font-size:clamp(28px,3.1vw,50px);line-height:1.12;letter-spac
 .x::before,.x::after{content:"";position:absolute;left:50%;top:50%;width:11px;height:2px;margin:-1px 0 0 -5.5px;background:#fff;transform:rotate(45deg)}
 .x::after{transform:rotate(-45deg)}
 .slot .take:hover .x,.slot .take:focus-visible .x{opacity:1}
-.slot.in .ph img{animation:land .42s var(--ease) both}
+.slot.in .ph{animation:land .42s var(--ease) both}
 @keyframes land{from{opacity:0;filter:brightness(1.5)}}
 .dragging .slot:not(.full) .plus{transform:scale(1.2)}
 .slot.over::after{content:"";position:absolute;inset:0;border:5px solid var(--red);pointer-events:none}
@@ -89,7 +89,7 @@ h1{font-weight:800;font-size:clamp(28px,3.1vw,50px);line-height:1.12;letter-spac
 .cat{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:8px 0 14px}
 .cat h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
 .cat p{color:var(--mute);font-size:15px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;list-style:none;padding:0;user-select:none;-webkit-user-select:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;list-style:none;padding:0;user-select:none;-webkit-user-select:none}
 .grid li{container-type:inline-size}
 .card{position:relative;display:flex;flex-direction:column;width:100%;height:100%;background:var(--mist);text-align:left;cursor:grab;-webkit-touch-callout:none;touch-action:pan-y}
 .card .ph{aspect-ratio:4/5;flex:none}
@@ -150,7 +150,7 @@ fieldset{border:0;padding:0;min-width:0}
   h1{font-size:clamp(27px,8.2vw,44px);margin:10px 0 6px}
   .intro p{font-size:15px}
   .board{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);box-shadow:0 -8px 28px rgba(25,25,25,.14);flex-direction:column-reverse;padding-bottom:env(safe-area-inset-bottom)}
-  .cells{flex:none;grid-template:92px/repeat(5,minmax(0,1fr));gap:2px}
+  .cells{flex:none;aspect-ratio:auto;grid-template:92px/repeat(5,minmax(0,1fr));gap:2px}
   .slot,.slot:nth-child(-n+2){grid-column:auto}
   .slot .nm{display:none}
   .slot .x{opacity:1;width:18px;height:18px;top:3px;right:3px}
@@ -409,6 +409,7 @@ const small = matchMedia('(max-width:899px)');
 const LIST = DATA.map(l => l.map(([id,n,u,r,f]) => ({id,n,u,r,f}))
   .sort((a,b) => a.n.localeCompare(b.n,'vi',{numeric:true,ignorePunctuation:true})));
 const BY = LIST.map(l => new Map(l.map(a => [a.id,a])));
+const sharp = new Map();
 const mini = a => 'data:image/webp;base64,'+TH[a.id];
 const src = (a,w) => encodeURI(a.u.replace('{w}',w)).replace(/%25/g,'%');
 const F = (w,s) => `${w} ${s}px Archivo, system-ui, sans-serif`;
@@ -441,9 +442,11 @@ function frame(img, a, tr){
 }
 function photo(a, tr, lazy){
   const d = document.createElement('div'); d.className = 'ph';
-  const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async';
+  const s = !lazy && !small.matches && sharp.get(a.u);   // ảnh nét đã tải sẵn
+  const i = s ? s.cloneNode() : new Image(); i.alt = ''; i.draggable = false; i.decoding = s ? 'sync' : 'async';
   if(lazy) i.loading = 'lazy';
-  i.src = mini(a); frame(i,a,tr);
+  if(!s) i.src = mini(a);
+  frame(i,a,tr);
   d.append(i); return d;
 }
 
@@ -532,6 +535,14 @@ function tint(d,i){
 const tintAll = () => slots.forEach(tint);
 const slotRatio = d => { const r = d.getBoundingClientRect(); return r.width/Math.max(1,r.height-(small.matches?0:40)) };
 
+/* ô trên máy tính to hơn ảnh nhúng sẵn: hiện ảnh nhúng trước, có ảnh nét thì thay vào */
+async function sharpen(d, a, key){
+  await load(a); if(!sharp.has(a.u)) return;
+  const n = sharp.get(a.u).cloneNode(); n.alt = ''; n.draggable = false;
+  try{ await n.decode() }catch(e){ return }
+  const old = d.dataset.key===key && d.querySelector('.take img');
+  if(old){ n.style.cssText = old.style.cssText; old.replaceWith(n) }
+}
 function drawSlots(fresh=-1){
   slots.forEach((d,i) => {
     const a = BY[cat].get(mine()[i]), key = a ? cat+':'+a.id : '';
@@ -543,6 +554,7 @@ function drawSlots(fresh=-1){
     const n = document.createElement('span'); n.className = 'nm'; n.textContent = a.n;
     const x = document.createElement('span'); x.className = 'x';
     b.append(photo(a,slotRatio(d)),n,x); d.append(b);
+    if(!small.matches && !sharp.has(a.u)) sharpen(d,a,key);
   });
 }
 function drawBar(){
@@ -612,9 +624,12 @@ function makeGhost(a,w,h){
 }
 function fly(a, from, to){
   if(calm.matches) return;
-  const g = makeGhost(a,from.width,from.height);
-  g.animate([{transform:`translate(${from.left}px,${from.top}px)`,transformOrigin:'0 0'},
-    {transform:`translate(${to.left}px,${to.top}px) scale(${to.width/from.width},${to.height/from.height})`,transformOrigin:'0 0',opacity:.5}],
+  // luôn dựng ở cỡ lớn hơn rồi thu nhỏ, để ảnh không bị phóng lên khi đang bay
+  const up = to.width>from.width, big = up ? to : from, g = makeGhost(a,big.width,big.height);
+  const at = (r,x,y=x) => `translate(${r.left}px,${r.top}px) scale(${x},${y})`;
+  g.style.transformOrigin = '0 0';
+  g.animate(up ? [{transform:at(from,from.width/to.width)},{transform:at(to,1),opacity:.6}]
+    : [{transform:at(from,1)},{transform:at(to,to.width/from.width,to.height/from.height),opacity:.5}],
     {duration:340,easing:'cubic-bezier(.3,.7,.2,1)'}).onfinish = () => g.remove();
 }
 
@@ -679,6 +694,11 @@ function toggle(id, el){
   if(at>=0) fly(BY[cat].get(id), r, slots[at].getBoundingClientRect());
 }
 $('grid').addEventListener('pointerdown', e => { const b = e.target.closest('.card'); if(b) press(e,+b.dataset.id,-1,b) });
+let hover;
+$('grid').addEventListener('pointerover', e => {
+  const b = e.target.closest('.card'); clearTimeout(hover);
+  if(b && e.pointerType==='mouse' && !small.matches) hover = setTimeout(load,120,BY[cat].get(+b.dataset.id));
+});
 $('grid').addEventListener('click', e => { const b = e.target.closest('.card'); if(b && performance.now()-mute>60) toggle(+b.dataset.id,b) });
 $('cells').addEventListener('pointerdown', e => { const s = e.target.closest('.slot.full'); if(s) press(e,mine()[s.dataset.i],+s.dataset.i,s) });
 $('cells').addEventListener('click', e => {
@@ -692,7 +712,7 @@ function load(a){
   if(!imgs.has(a.u)) imgs.set(a.u,(async () => {
     // ảnh nét từ máy chủ WeChoice; mạng chậm hoặc bị chặn thì dùng ảnh nhúng sẵn
     const i = new Image(); i.crossOrigin = 'anonymous'; i.src = src(a,800);
-    try{ await Promise.race([i.decode(), new Promise((_,no) => setTimeout(no,6000))]); return i }catch(e){}
+    try{ await Promise.race([i.decode(), new Promise((_,no) => setTimeout(no,6000))]); sharp.set(a.u,i); return i }catch(e){}
     imgs.delete(a.u); const m = new Image(); m.src = mini(a);
     try{ await m.decode(); return m }catch(e){ return null }
   })());
